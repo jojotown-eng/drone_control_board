@@ -13,7 +13,7 @@ struct CANFrame {
   bool extended;
   bool remote;
   std::array<std::uint8_t, 8> data; 
-}
+};
 
 class CANBus {
   private:
@@ -37,7 +37,7 @@ class CANBus {
         filter.SlaveStartFilterBank = 14;
 
         return HAL_CAN_ConfigFilter(
-            &handle_,
+            hcan_,
             &filter
         ) == HAL_OK;
     }
@@ -69,7 +69,7 @@ class CANBus {
             return false; // Invalid extended ID
         }
 
-        CAN_TxHeaderTypeDef txHeader;
+        CAN_TxHeaderTypeDef txHeader{};
         txHeader.StdId = frame.id;
         txHeader.ExtId = frame.id;
         txHeader.RTR = frame.remote ? CAN_RTR_REMOTE : CAN_RTR_DATA;
@@ -94,6 +94,6 @@ class CANBus {
         }
         return false;
     }
-}
+};
 
 }
