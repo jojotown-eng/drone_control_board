@@ -6,7 +6,6 @@
 #include "peripherals/pwm.hpp"
 #include "peripherals/adc.hpp"
 
-
 using namespace peripheral;
 
 // led関係の定義

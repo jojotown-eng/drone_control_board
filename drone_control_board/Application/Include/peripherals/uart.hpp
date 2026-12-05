@@ -51,6 +51,18 @@ public:
         return nullptr;
     }
 
+    // 位置文字だけ処理するときのための関数、エラー関係はnullptrで返す
+    const char* pollCharacter()
+    {
+        const char* character = pollLine();
+        if (character != nullptr) {
+            if(chracter[0] != '\0') {
+                return character;
+            }
+        }
+        return nullptr;
+    }
+    
 private:
     UART_HandleTypeDef& uart_;
     char line_[64]{};

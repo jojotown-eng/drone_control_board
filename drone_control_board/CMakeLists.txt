@@ -39,6 +39,11 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/Drivers/STM32F3xx_HAL_Driver/Src/stm32f3xx_hal.c"
+   OR NOT EXISTS "${CMAKE_SOURCE_DIR}/Drivers/CMSIS/Device/ST/STM32F3xx/Include/stm32f303x8.h"
+   OR NOT EXISTS "${CMAKE_SOURCE_DIR}/Drivers/CMSIS/Include/core_cm4.h")
+    message(FATAL_ERROR "STM32 drivers are missing. Run: cmake -P cmake/setup-drivers.cmake")
+endif()
 add_subdirectory(cmake/stm32cubemx)
 
 # Link directories setup
@@ -74,3 +79,28 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
 )
+
+# Produce files accepted by STM32CubeProgrammer as well as the debug ELF.
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+    COMMAND "${CMAKE_OBJCOPY}" -O ihex "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" "${CMAKE_PROJECT_NAME}.hex"
+    COMMAND "${CMAKE_OBJCOPY}" -O binary "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" "${CMAKE_PROJECT_NAME}.bin"
+    COMMAND "${CMAKE_SIZE}" "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>"
+    BYPRODUCTS "${CMAKE_PROJECT_NAME}.hex" "${CMAKE_PROJECT_NAME}.bin"
+    VERBATIM
+)
+set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_SOURCE_DIR}/STM32F303XX_FLASH.ld")
+
+find_program(STM32_PROGRAMMER_CLI NAMES STM32_Programmer_CLI
+    PATHS ${STM32_PROGRAMMER_HINTS})
+if(STM32_PROGRAMMER_CLI)
+    add_custom_target(flash
+        COMMAND "${STM32_PROGRAMMER_CLI}" -c port=SWD freq=1000
+            -w "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" -v -rst
+        DEPENDS ${CMAKE_PROJECT_NAME}
+        USES_TERMINAL VERBATIM
+        COMMENT "Writing and verifying firmware via ST-LINK/SWD"
+    )
+else()
+    message(STATUS "STM32CubeProgrammer not found: flash target disabled. Set STM32_PROGRAMMER_CLI to enable it.")
+endif()
