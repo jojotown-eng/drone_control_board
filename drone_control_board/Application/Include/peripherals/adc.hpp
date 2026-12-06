@@ -9,10 +9,10 @@
 namespace peripheral {
   class ADC {
     private:
-      ADC_TypeDef adc_;
+      ADC_HandleTypeDef &adc_;
 
     public:
-      ADC(ADC_TypeDef &adc) : adc_(adc) {}
+      ADC(ADC_HandleTypeDef &adc) : adc_(adc) {}
 
       /**
        * @brief ADCの値を読み取る
@@ -20,7 +20,7 @@ namespace peripheral {
        * @param timeout_ms デフォルトの値は100ms
        * @return std::optional<float> 
        */
-      std::optional<float> read(std::uint32 timeout_ms = 100) {
+      std::optional<float> read(std::uint32_t timeout_ms = 100) {
 
         if (HAL_ADC_Start(&adc_) != HAL_OK) {
           return std::nullopt;
@@ -45,7 +45,7 @@ namespace peripheral {
        * @return false 
        */
       bool calibrate() {
-        if (HAL_ADCEx_Calibration_Start(&adc_) != HAL_OK) {
+        if (HAL_ADCEx_Calibration_Start(&adc_, ADC_SINGLE_ENDED) != HAL_OK) {
           return false;
         }
         return true;

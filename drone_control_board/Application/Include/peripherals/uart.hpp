@@ -51,20 +51,25 @@ public:
         return nullptr;
     }
 
-    // 位置文字だけ処理するときのための関数、エラー関係はnullptrで返す
+    // 改行を待たずに1文字返す。CR/LFは無視し、未受信・エラー時はnullptr。
+    // 返した文字列は次の pollCharacter() まで有効。
     const char* pollCharacter()
     {
-        const char* character = pollLine();
-        if (character != nullptr) {
-            if(chracter[0] != '\0') {
-                return character;
+        uint8_t byte;
+        while (HAL_UART_Receive(&uart_, &byte, 1, 0) == HAL_OK) {
+            if (byte == '\r' || byte == '\n') {
+                continue;
             }
+            character_[0] = static_cast<char>(byte);
+            character_[1] = '\0';
+            return character_;
         }
         return nullptr;
     }
     
 private:
     UART_HandleTypeDef& uart_;
+    char character_[2]{};
     char line_[64]{};
     std::size_t length_ = 0;
     bool overflow_ = false;

@@ -5,6 +5,7 @@
 #include "peripherals/spi.hpp"
 #include "peripherals/pwm.hpp"
 #include "peripherals/adc.hpp"
+#include <cstdio>
 
 using namespace peripheral;
 
@@ -24,13 +25,13 @@ static bool canReady = false;
 SPI spi(&hspi1, GPIOA, GPIO_PIN_4, GPIOB, GPIO_PIN_12);
 
 // adcの定義
-ADC adc(&hadc1, ADC_CHANNEL_0);
+ADC adc(hadc1);
 
 // pwmの定義
-PWM pwm1(&htim1, TIM_CHANNEL_1);
-PWM pwm2(&htim1, TIM_CHANNEL_2);
-PWM pwm3(&htim1, TIM_CHANNEL_3);
-PWM pwm4(&htim1, TIM_CHANNEL_4);
+PWM pwm1(&htim2, TIM_CHANNEL_1);
+PWM pwm2(&htim2, TIM_CHANNEL_2);
+PWM pwm3(&htim2, TIM_CHANNEL_3);
+PWM pwm4(&htim2, TIM_CHANNEL_4);
 
 void mainSetup(void)
 {
@@ -42,7 +43,7 @@ void mainSetup(void)
   pwm2.start();
   pwm3.start();
   pwm4.start();
-  adc.start();
+  adc.calibrate();
 
   canReady = can.start();
   if(canReady) {
@@ -54,13 +55,45 @@ void mainSetup(void)
 
 void mainTask(void)
 {
-  static uint32_t lastSend = 0;
-  const uint32_t now = HAL_GetTick();
-  if (!canReady || now - lastSend < 1000U) {
-    return;
-  }
-  lastSend = now;
+  // const char* line = console.pollCharacter();
+  // if(line != nullptr) {
+  //   switch(line[0]) {
+  //     case '1':
+  //       pwm1.setDutyCycle(0.12f);
+  //       pwm2.setDutyCycle(0.12f);
+  //       pwm3.setDutyCycle(0.12f);
+  //       pwm4.setDutyCycle(0.12f);
+  //       break;
+  //     case '2':
+  //       pwm1.setDutyCycle(0.0f);
+  //       pwm2.setDutyCycle(0.0f);
+  //       pwm3.setDutyCycle(0.0f);
+  //       pwm4.setDutyCycle(0.0f);
+  //       break;
+  //     case '3':
+  //       pwm1.setDutyCycle(0.15f);
+  //       pwm2.setDutyCycle(0.15f);
+  //       pwm3.setDutyCycle(0.15f);
+  //       pwm4.setDutyCycle(0.15f);
+  //       break;
+  //     default:
+  //       break;
+  //   }
+  // }
 
-  const CANFrame frame{0x123, 4, false, false, {0xDE, 0xAD, 0xBE, 0xEF}};
-  can.transmit(frame);
+  // 100msごとにADCの生値をシリアルモニターへ出力する。
+  static uint32_t lastAdcPrint = 0;
+  const uint32_t now = HAL_GetTick();
+  if (now - lastAdcPrint >= 100U) {
+    lastAdcPrint = now;
+    const auto value = adc.read(10);
+    if (value.has_value()) {
+      char message[32];
+      std::snprintf(message, sizeof(message), "ADC: %lu\r\n",
+                    static_cast<unsigned long>(*value));
+      console.send(message);
+    } else {
+      console.send("ADC read failed\r\n");
+    }
+  }
 }

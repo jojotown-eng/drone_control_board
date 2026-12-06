@@ -17,7 +17,7 @@ namespace peripheral {
         return HAL_TIM_PWM_Start(htim_, channel_) == HAL_OK;
       }
 
-      void stop() {
+      bool stop() {
         return HAL_TIM_PWM_Stop(htim_, channel_) == HAL_OK;
       }
 
